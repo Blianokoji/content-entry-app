@@ -1,0 +1,30 @@
+# 3rd Feb 2026
+## 20:53
+- I am now gonna build a diary sort of software and the initial plan is for desktop
+- Since its desktop ill be using pyQt6 and then we move to something for mobile
+- The base idea is to have 3 sections 1. Diary 2. Projects 3. Miscellanious
+- Alright lets start.
+
+## 22:07
+- I successfully created the db script for creating the tables 
+```
+ cur.execute("""
+            CREATE TABLE IF NOT EXISTS diary ( id INTEGER PRIMARY KEY, title TEXT,content TEXT, date TEXT, time TEXT)
+            """)
+            cur.execute("""
+            CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY, name TEXT UNIQUE, description TEXT, start_date TEXT, end_date TEXT)
+            """)
+            cur.execute("""
+            CREATE TABLE PROJECT_ENTRIES (id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES Pprojects(id) ON DELETE CASCADE, title TEXT, content TEXT, timestamp TEXT)
+            """)
+            cur.execute("""
+            CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT, content TEXT, is_temp INTEGER, created_at TEXT)
+            """)
+            cur.execute("""
+            CREATE TABLE IF NOT EXISTS list (id INTEGER PRIMARY KEY, title TEXT, items TEXT, is_temp INTEGER, created_at TEXT)
+            """)
+```
+- I could have done an `executescript()` but chose not to because I just had single DDL queries per execute.
+- The choice of using sqlite stemmed from the idea that a single user only uses this(essentially me), plus easier code.
+- I also implemented the basic window outline through `QMainWindow()` and `QTabWidgets()`.
+
