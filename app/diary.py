@@ -1,48 +1,125 @@
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QTextEdit, QPushButton, QMessageBox, QLabel, QLineEdit, QHBoxLayout)
+from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QTextEdit, QPushButton, QMessageBox, QLabel, QLineEdit, QHBoxLayout, QListWidget, QListWidgetItem,
+    QStackedWidget)
 from datetime import datetime
 from database import get_db_connection
 from contextlib import closing
+
 class DiaryTab(QWidget):
     '''
     This is the diary tab ui which has a setup ui method,
-    save entry method.
+    save entry method and a load latest entries method mainly.
     '''
     def __init__(self):
         super().__init__()
         self.setup_ui()
+        self.load_latest_entries()
 
     def setup_ui(self):
+        main_layout = QVBoxLayout()
+
+        # Top bar
+        top_bar = QHBoxLayout()
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Search by title...")
+        self.search_input.textChanged.connect(self.search_entries)
+
+        self.add_entry_btn = QPushButton("Add Entry")
+        self.add_entry_btn.clicked.connect(self.show_add_page)
+
+        self.view_entries_btn = QPushButton("View Entries")
+        self.view_entries_btn.clicked.connect(self.show_list_page)
+
+        top_bar.addWidget(self.search_input)
+        top_bar.addWidget(self.add_entry_btn)
+        top_bar.addWidget(self.view_entries_btn)
+
+        main_layout.addLayout(top_bar)
+
+        # Stacked pages
+        self.stack = QStackedWidget()
+
+        self.list_page = self.create_list_page()
+        self.add_page = self.create_add_page()
+
+        self.stack.addWidget(self.list_page)
+        self.stack.addWidget(self.add_page)
+
+        main_layout.addWidget(self.stack)
+        self.setLayout(main_layout)
+
+
+    def create_list_page(self):
+        page = QWidget()
         layout = QVBoxLayout()
 
+        self.entries_list = QListWidget()
+        self.entries_list.itemClicked.connect(self.open_entry)
 
-        #todays date
+        layout.addWidget(self.entries_list)
+        page.setLayout(layout)
+        return page
+    
+    def create_add_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+
         today = datetime.now().strftime("%A, %d %B %Y")
-        self.date_label = QLabel(today)
-        self.date_label.setStyleSheet("font-weight: bold; font-size: 14px;")
-        layout.addWidget(self.date_label)
-
+        layout.addWidget(QLabel(today))
 
         #Title input
         self.title_input = QLineEdit()
-        self.title_input.setPlaceholderText("Entry Title")
-        layout.addWidget(self.title_input)
-
+        self.title_input.setPlaceholderText("Title (optional)")
 
         #Content 
         self.content_input = QTextEdit()
-        self.content_input.setPlaceholderText("Write your diary entry here...")
+        self.content_input.setPlaceholderText("Write your diary entry...")
+
+        save_btn = QPushButton("Save Entry")
+        save_btn.clicked.connect(self.save_entry)
+
+        layout.addWidget(self.title_input)
         layout.addWidget(self.content_input)
+        layout.addWidget(save_btn)
 
+        page.setLayout(layout)
+        return page
+    
+    def load_latest_entries(self, keyword=None):
+        with closing(get_db_connection()) as conn:
+            with conn:
 
-        #Buttons
-        btn_layout = QHBoxLayout()
+                cur = conn.cursor()
 
-        self.save_button = QPushButton("Save Entry")
-        self.save_button.clicked.connect(self.save_entry)
-        btn_layout.addWidget(self.save_button)
+            if keyword:
+                cur.execute("""
+                    SELECT id, title, date, time
+                    FROM diary
+                    WHERE title LIKE ?
+                    ORDER BY date DESC, time DESC
+                """, (f"%{keyword}%",))
+            else:
+                cur.execute("""
+                    SELECT id, title, date, time
+                    FROM diary
+                    ORDER BY date DESC, time DESC
+                """)
 
-        layout.addLayout(btn_layout)
-        self.setLayout(layout)
+            rows = cur.fetchall()
+
+        self.entries_list.clear()
+
+        current_date = None
+        for entry_id, title, date, time in rows:
+            if date != current_date:
+                header = QListWidgetItem(date)
+                header.setFlags(header.flags() & ~header.flags())
+                self.entries_list.addItem(header)
+                current_date = date
+
+            item = QListWidgetItem(f"  {time} | {title if title else '(No Title)'}")
+            item.setData(256, entry_id)
+            self.entries_list.addItem(item)
 
     def save_entry(self):
         title = self.title_input.text().strip()
@@ -50,16 +127,36 @@ class DiaryTab(QWidget):
         date = datetime.now().strftime("%Y-%m-%d")
         time = datetime.now().strftime("%H:%M:%S")
 
-        if not title or not content:
-            QMessageBox.warning(self, "Input Error", "Title and Content cannot be empty.")
+        if not content:
             return
 
         with closing(get_db_connection()) as conn:
-            cur = conn.cursor()
-            cur.execute("INSERT INTO diary (title, content, date, time) VALUES (?, ?, ?, ?)",
-                           (title, content, date, time))
-            conn.commit()
+            with conn:
+
+        
+                cur = conn.cursor()
+
+                cur.execute("""
+                    INSERT INTO diary (title, content, date, time)
+                    VALUES (?, ?, ?, ?)
+                """, (title, content, date, time))
 
         QMessageBox.information(self, "Success", "Diary entry saved successfully!")
         self.title_input.clear()
         self.content_input.clear()
+        self.show_list_page()
+
+    def show_add_page(self):
+        self.stack.setCurrentWidget(self.add_page)
+
+    def show_list_page(self):
+        self.stack.setCurrentWidget(self.list_page)
+        self.load_latest_entries()
+
+    def search_entries(self, text):
+        self.load_latest_entries(keyword=text)
+
+    def open_entry(self, item):
+        entry_id = item.data(256)
+        if not entry_id:
+            return

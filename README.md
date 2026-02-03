@@ -28,3 +28,10 @@
 - The choice of using sqlite stemmed from the idea that a single user only uses this(essentially me), plus easier code.
 - I also implemented the basic window outline through `QMainWindow()` and `QTabWidgets()`.
 - Ill proceed to work on the insert/delete content scripts.
+
+
+## 00:13
+- I had made the diary entry tab, then i realised that i needed to make the view tab first.
+- The stackedwidget allows me to make a stack view of the entries.
+- The refactored code will now be pushed.
+- Next is the capability to click and view entry and to be able to edit and delete entry also
