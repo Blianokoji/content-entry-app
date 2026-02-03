@@ -27,4 +27,4 @@
 - I could have done an `executescript()` but chose not to because I just had single DDL queries per execute.
 - The choice of using sqlite stemmed from the idea that a single user only uses this(essentially me), plus easier code.
 - I also implemented the basic window outline through `QMainWindow()` and `QTabWidgets()`.
-
+- Ill proceed to work on the insert/delete content scripts.

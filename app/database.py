@@ -15,7 +15,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY, name TEXT UNIQUE, description TEXT, start_date TEXT, end_date TEXT)
             """)
             cur.execute("""
-            CREATE TABLE PROJECT_ENTRIES (id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES Pprojects(id) ON DELETE CASCADE, title TEXT, content TEXT, timestamp TEXT)
+            CREATE TABLE IF NOT EXISTS project_entries (id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, title TEXT, content TEXT, timestamp TEXT)
             """)
             cur.execute("""
             CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT, content TEXT, is_temp INTEGER, created_at TEXT)
