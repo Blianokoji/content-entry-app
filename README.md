@@ -50,3 +50,7 @@
 - The mvp for projects has been implemented
 - This gave me a valuable insight into how there are different ways of using context to open and close connections.
 - It gave me an idea on how opening a connection every time for a request can be for worse or better than connection pooling.
+
+## 23:39
+- The misc tab has now been finished, it has a list option and in that I saved the content as json and then as TEXT in db but the then when fetched is converted back to json and then to a python list.
+- Well thats it for the mvp.
