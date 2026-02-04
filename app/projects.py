@@ -1,9 +1,11 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit,
-    QPushButton, QListWidget, QListWidgetItem,
-    QStackedWidget, QTextEdit, QLabel
+    QPushButton, QStackedWidget, QTextEdit, QLabel,
+    QScrollArea, QFrame, QSizePolicy
 )
+from PyQt6.QtCore import QSize
 from animations import SmoothStackedWidget
+from components import CardWidget
 from datetime import datetime
 from contextlib import closing
 from database import get_db_connection
@@ -61,12 +63,30 @@ class ProjectsTab(QWidget):
         page = QWidget()
         layout = QVBoxLayout()
 
-        self.projects_list = QListWidget()
-        self.projects_list.itemClicked.connect(self.open_project)
+        # Scroll Area
+        self.projects_scroll = QScrollArea()
+        self.projects_scroll.setWidgetResizable(True)
+        self.projects_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.projects_scroll.setObjectName("TransparentScrollArea")
 
-        layout.addWidget(self.projects_list)
+        self.projects_container = QWidget()
+        self.projects_container.setObjectName("ItemsContainer")
+        self.projects_layout = QVBoxLayout(self.projects_container)
+        self.projects_layout.setContentsMargins(0, 0, 0, 0)
+        self.projects_layout.setSpacing(10)
+        self.projects_layout.addStretch()
+
+        self.projects_scroll.setWidget(self.projects_container)
+        layout.addWidget(self.projects_scroll)
+        
         page.setLayout(layout)
         return page
+    
+    def clear_layout(self, layout):
+        while layout.count() > 1:
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
 
     def load_projects(self, keyword=None):
         query = "SELECT id, name FROM projects"
@@ -83,11 +103,19 @@ class ProjectsTab(QWidget):
                 cur.execute(query, params)
                 rows = cur.fetchall()
 
-        self.projects_list.clear()
+                cur.execute(query, params)
+                rows = cur.fetchall()
+
+        self.clear_layout(self.projects_layout)
+        stretch = self.projects_layout.takeAt(self.projects_layout.count() - 1)
+        
         for project_id, name in rows:
-            item = QListWidgetItem(name)
-            item.setData(256, project_id)
-            self.projects_list.addItem(item)
+            # Using CardWidget for projects too for consistency
+            card = CardWidget(name, "Project Folder", "PROJECT")
+            card.clicked.connect(lambda i=project_id, n=name: self.open_project(i, n))
+            self.projects_layout.addWidget(card)
+            
+        self.projects_layout.addItem(stretch)
 
     def search_projects(self, text):
         self.load_projects(keyword=text)
@@ -116,27 +144,40 @@ class ProjectsTab(QWidget):
         self.project_title = QLabel()
         self.project_title.setObjectName("PageTitle")
 
-        self.entries_list = QListWidget()
-        self.entries_list.itemClicked.connect(self.open_project_entry)
+        # Scroll Area for Entries
+        self.entries_scroll = QScrollArea()
+        self.entries_scroll.setWidgetResizable(True)
+        self.entries_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.entries_scroll.setObjectName("TransparentScrollArea")
+
+        self.entries_container = QWidget()
+        self.entries_container.setObjectName("ItemsContainer")
+        self.entries_layout = QVBoxLayout(self.entries_container)
+        self.entries_layout.setContentsMargins(0, 0, 0, 0)
+        self.entries_layout.setSpacing(10)
+        self.entries_layout.addStretch()
+
+        self.entries_scroll.setWidget(self.entries_container)
 
         self.add_entry_btn = QPushButton("Add Entry")
         self.add_entry_btn.setObjectName("PrimaryButton")
         self.add_entry_btn.clicked.connect(self.add_project_entry)
 
         self.back_btn = QPushButton("Back")
-        self.back_btn.clicked.connect(self.back_to_projects)
+        self.back_btn = QPushButton("Back")
+        self.back_btn.clicked.connect(self.show_projects_page)
 
         layout.addWidget(self.project_title)
-        layout.addWidget(self.entries_list)
+        layout.addWidget(self.entries_scroll)
         layout.addWidget(self.add_entry_btn)
         layout.addWidget(self.back_btn)
 
         page.setLayout(layout)
         return page
 
-    def open_project(self, item):
-        self.current_project_id = item.data(256)
-        self.project_title.setText(item.text())
+    def open_project(self, project_id, name):
+        self.current_project_id = project_id
+        self.project_title.setText(name)
         self.load_project_entries()
         self.stack.setCurrentWidget(self.project_view_page)
 
@@ -144,18 +185,31 @@ class ProjectsTab(QWidget):
         with closing(get_db_connection()) as conn:
             with closing(conn.cursor()) as cur:
                 cur.execute("""
-                    SELECT id, title, timestamp
+                    SELECT id, title, timestamp, content
                     FROM project_entries
                     WHERE project_id = ?
                     ORDER BY timestamp DESC
                 """, (self.current_project_id,))
                 rows = cur.fetchall()
 
-        self.entries_list.clear()
-        for entry_id, title, ts in rows:
-            item = QListWidgetItem(f"{ts} | {title}")
-            item.setData(256, entry_id)
-            self.entries_list.addItem(item)
+                rows = cur.fetchall()
+
+        self.clear_layout(self.entries_layout)
+        stretch = self.entries_layout.takeAt(self.entries_layout.count() - 1)
+
+        for entry_id, title, ts, content in rows:
+            # Preview
+            preview = ""
+            if content:
+                 # Clean lines
+                 clean_content = content.replace("\n", "<br>")
+                 preview = (clean_content[:200] + '...') if len(clean_content) > 200 else clean_content
+
+            card = CardWidget(title if title else "(No Title)", preview, ts)
+            card.clicked.connect(lambda i=entry_id: self.open_project_entry(i))
+            
+            self.entries_layout.addWidget(card)
+        self.entries_layout.addItem(stretch)
 
     #ADD ENTRY PAGE
 
@@ -174,7 +228,8 @@ class ProjectsTab(QWidget):
         save_btn.clicked.connect(self.save_project_entry)
 
         cancel_btn = QPushButton("Cancel")
-        cancel_btn.clicked.connect(self.back_to_project_view)
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.show_project_view_page)
 
         layout.addWidget(self.new_entry_title)
         layout.addWidget(self.new_entry_content)
@@ -231,7 +286,8 @@ class ProjectsTab(QWidget):
         delete_btn.clicked.connect(self.delete_project_entry)
 
         back_btn = QPushButton("Back")
-        back_btn.clicked.connect(self.back_to_project_view)
+        back_btn = QPushButton("Back")
+        back_btn.clicked.connect(self.show_project_view_page)
 
         btn_layout.addWidget(save_btn)
         btn_layout.addWidget(delete_btn)
@@ -245,8 +301,7 @@ class ProjectsTab(QWidget):
         page.setLayout(layout)
         return page
 
-    def open_project_entry(self, item):
-        entry_id = item.data(256)
+    def open_project_entry(self, entry_id):
         if not entry_id:
             return
 
@@ -299,6 +354,14 @@ class ProjectsTab(QWidget):
 
     #NAVIGATION HELPERS
 
+    #NAVIGATION HELPERS
+    
+    def show_projects_page(self):
+        self.stack.setCurrentWidget(self.projects_page)
+
+    def show_project_view_page(self):
+        self.stack.setCurrentWidget(self.project_view_page)
+    
     def back_to_project_view(self):
         self.load_project_entries()
         self.stack.setCurrentWidget(self.project_view_page)

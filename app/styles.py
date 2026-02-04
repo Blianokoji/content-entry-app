@@ -107,6 +107,37 @@ class QSS:
         border: 1px solid rgba(137, 180, 250, 0.4);
     }
 
+    /* Card Widget */
+    QWidget#CardWidget {
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+    }
+    QWidget#CardWidget:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(137, 180, 250, 0.3);
+    }
+    
+    QLabel#CardTitle {
+        font-size: 16px;
+        font-weight: bold;
+        color: #ffffff;
+    }
+    
+    QLabel#CardPreview {
+        font-size: 13px;
+        color: #a6adc8;
+    }
+
+    QLabel#CardBadge {
+        font-size: 12px;
+        font-weight: bold;
+        color: #1e1e2e;
+        background-color: #89b4fa;
+        border-radius: 4px;
+        padding: 2px 6px;
+    }
+
     /* Sidebar */
     QFrame#Sidebar {
         background-color: rgba(24, 24, 37, 0.8); /* Slightly darker sidebar */

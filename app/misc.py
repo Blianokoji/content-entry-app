@@ -1,9 +1,11 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QListWidget, QListWidgetItem, QStackedWidget,
-    QTextEdit, QLineEdit, QLabel, QCheckBox
+    QStackedWidget, QTextEdit, QLineEdit, QLabel, QCheckBox, 
+    QScrollArea, QFrame
 )
+from PyQt6.QtCore import QSize, Qt
 from animations import SmoothStackedWidget
+from components import CardWidget
 from datetime import datetime
 from contextlib import closing
 import json
@@ -59,34 +61,81 @@ class MiscTab(QWidget):
     def create_items_page(self):
         page = QWidget()
         layout = QVBoxLayout()
+        
+        # Scroll Area
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setObjectName("TransparentScrollArea") # Add to styles if needed specific styling
 
-        self.items_list = QListWidget()
-        self.items_list.itemClicked.connect(self.open_item)
+        # Container for list items
+        self.items_container = QWidget()
+        self.items_container.setObjectName("ItemsContainer")
+        self.items_layout = QVBoxLayout(self.items_container)
+        self.items_layout.setContentsMargins(0, 0, 0, 0)
+        self.items_layout.setSpacing(10)
+        self.items_layout.addStretch() # Push items up
 
-        layout.addWidget(self.items_list)
+        self.scroll_area.setWidget(self.items_container)
+
+        layout.addWidget(self.scroll_area)
         page.setLayout(layout)
         return page
 
+    def clear_items(self):
+        # Remove all widgets from layout (except the spacer/stretch)
+        while self.items_layout.count() > 1: # Keep the stretch at the end
+            item = self.items_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+
     def load_items(self):
-        self.items_list.clear()
+        self.clear_items()
+        
+        # Temporarily remove stretch to add items in order
+        stretch_item = self.items_layout.takeAt(self.items_layout.count() - 1)
 
         with closing(get_db_connection()) as conn:
             with closing(conn.cursor()) as cur:
+                # Updated query to fetch content/items snippet
                 cur.execute("""
-                    SELECT id, title, created_at, 'note'
+                    SELECT id, title, created_at, 'note', content
                     FROM notes
                     UNION ALL
-                    SELECT id, title, created_at, 'list'
+                    SELECT id, title, created_at, 'list', items
                     FROM list
                     ORDER BY created_at DESC
                 """)
                 rows = cur.fetchall()
 
-        for item_id, title, ts, item_type in rows:
-            text = f"{ts} | {item_type.upper()} | {title}"
-            item = QListWidgetItem(text)
-            item.setData(256, (item_id, item_type))
-            self.items_list.addItem(item)
+        for item_id, title, ts, item_type, content_raw in rows:
+            preview = ""
+            badge = item_type.upper()
+            
+            if item_type == "note":
+                # First 300 chars for preview, retain newlines via HTML
+                if content_raw:
+                    clean_content = content_raw.replace("\n", "<br>")
+                    preview = (clean_content[:300] + '...') if len(clean_content) > 300 else clean_content
+            else:
+                # parse json list
+                try:
+                    items = json.loads(content_raw)
+                    # Use HTML list
+                    preview = "<ul>" + "".join([f"<li>{i}</li>" for i in items]) + "</ul>"
+                except:
+                    preview = "Invalid List Data"
+
+            # Create Card
+            card = CardWidget(title if title else "(No Title)", preview, badge)
+            # Connect Click
+            card.clicked.connect(lambda i=item_id, t=item_type: self.open_item(i, t))
+            
+            self.items_layout.addWidget(card)
+        
+        # Put stretch back
+        self.items_layout.addItem(stretch_item)
 
         self.stack.setCurrentWidget(self.list_page)
 
@@ -109,7 +158,8 @@ class MiscTab(QWidget):
         save_btn.clicked.connect(self.save_note)
 
         cancel_btn = QPushButton("Cancel")
-        cancel_btn.clicked.connect(self.load_items)
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.show_list_page)
 
         layout.addWidget(self.note_title)
         layout.addWidget(self.note_content)
@@ -167,7 +217,8 @@ class MiscTab(QWidget):
         save_btn.clicked.connect(self.save_list)
 
         cancel_btn = QPushButton("Cancel")
-        cancel_btn.clicked.connect(self.load_items)
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.show_list_page)
 
         layout.addWidget(self.list_title)
         layout.addWidget(self.list_items_input)
@@ -223,7 +274,8 @@ class MiscTab(QWidget):
         delete_btn.clicked.connect(self.delete_item)
 
         back_btn = QPushButton("Back")
-        back_btn.clicked.connect(self.load_items)
+        back_btn = QPushButton("Back")
+        back_btn.clicked.connect(self.show_list_page)
 
         layout.addWidget(self.view_title)
         layout.addWidget(self.view_content)
@@ -234,8 +286,9 @@ class MiscTab(QWidget):
         page.setLayout(layout)
         return page
 
-    def open_item(self, item):
-        self.current_item_id, self.current_item_type = item.data(256)
+    def open_item(self, item_id, item_type):
+        self.current_item_id = item_id
+        self.current_item_type = item_type
 
         with closing(get_db_connection()) as conn:
             with closing(conn.cursor()) as cur:
@@ -296,3 +349,6 @@ class MiscTab(QWidget):
                 conn.commit()
 
         self.load_items()
+
+    def show_list_page(self):
+        self.stack.setCurrentWidget(self.list_page)

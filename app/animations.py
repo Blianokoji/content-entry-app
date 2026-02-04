@@ -44,46 +44,27 @@ class SmoothStackedWidget(QStackedWidget):
             super().setCurrentWidget(next_widget)
             return
 
-        # Effects
-        self.effect_out = QGraphicsOpacityEffect(current_widget)
-        self.effect_in = QGraphicsOpacityEffect(next_widget)
-        current_widget.setGraphicsEffect(self.effect_out)
-        next_widget.setGraphicsEffect(self.effect_in)
+        # Optimization: Opacity effects on QScrollAreas with many children can be very slow.
+        # Fallback to a simple slide animation or just instant switch if it's too heavy.
+        # Let's try a pure slide animation (no opacity).
         
-        # Animations
-        self.anim_out = QPropertyAnimation(self.effect_out, b"opacity")
-        self.anim_out.setDuration(self.fade_animation_duration)
-        self.anim_out.setStartValue(1.0)
-        self.anim_out.setEndValue(0.0)
-        self.anim_out.setEasingCurve(self.easing_curve)
+        offset_x = 0
+        offset_y = 20 # Slight vertical slide
         
-        self.anim_in = QPropertyAnimation(self.effect_in, b"opacity")
-        self.anim_in.setDuration(self.fade_animation_duration)
-        self.anim_in.setStartValue(0.0)
-        self.anim_in.setEndValue(1.0)
-        self.anim_in.setEasingCurve(self.easing_curve)
-        
-        self.group = QParallelAnimationGroup()
-        self.group.addAnimation(self.anim_out)
-        self.group.addAnimation(self.anim_in)
-        
-        self.group.finished.connect(self.on_animation_finished)
-        
-        # Ensure next widget is visible and on top or properly stacked
+        next_widget.setGeometry(0, offset_y, self.width(), self.height())
         super().setCurrentWidget(next_widget)
-        # Note: QStackedWidget hides the previous one immediately, so we need to make it visible manually if we want a cross-fade
-        # But for simplicity in QStackedWidget, a simple fade-in of the new one is often cleaner than a cross-fade which requires both visible.
-        # Let's try a simpler approach: Just fade IN the new one.
-        
-        # Reset previous effect just in case
         next_widget.setVisible(True)
-        self.anim_in.start()
+        
+        self.anim = QPropertyAnimation(next_widget, b"pos")
+        self.anim.setDuration(self.slide_animation_duration)
+        self.anim.setStartValue(QPoint(0, offset_y))
+        self.anim.setEndValue(QPoint(0, 0))
+        self.anim.setEasingCurve(self.easing_curve)
+        self.anim.start()
 
     def on_animation_finished(self):
         # Clean up
-        current = self.currentWidget()
-        if current:
-            current.setGraphicsEffect(None)
+        pass
 
 class HoverButton(QWidget):
     """
