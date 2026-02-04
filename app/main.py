@@ -3,6 +3,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
 from database import init_db
 from diary import DiaryTab
+from projects import ProjectsTab
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -11,7 +12,7 @@ class MainWindow(QMainWindow):
 
         tabs = QTabWidget()
         tabs.addTab(DiaryTab(), "Diary")
-        tabs.addTab(QWidget(), "Projects")
+        tabs.addTab(ProjectsTab(), "Projects")
         tabs.addTab(QWidget(), "Misc")
 
         self.setCentralWidget(tabs)

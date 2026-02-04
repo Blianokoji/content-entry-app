@@ -42,3 +42,8 @@
 - I have now implemented the view by date month and year where view entries button will nabvigate to these
 - The mvp for diary has now been completed.
 - I will now move onto project, this should go faster as I now have the diary code to work as frame.
+
+## 22:38
+- The mvp for projects has been implemented
+- This gave me a valuable insight into how there are different ways of using context to open and close connections.
+- It gave me an idea on how opening a connection every time for a request can be for worse or better than connection pooling.
