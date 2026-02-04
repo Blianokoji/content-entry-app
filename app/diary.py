@@ -13,7 +13,7 @@ class DiaryTab(QWidget):
         super().__init__()
         self.setup_ui()
         self.load_latest_entries()
-
+        self.current_entry_id = None
     def setup_ui(self):
         main_layout = QVBoxLayout()
 
@@ -42,8 +42,12 @@ class DiaryTab(QWidget):
         self.list_page = self.create_list_page()
         self.add_page = self.create_add_page()
 
+        self.view_page = self.create_view_page()
+
         self.stack.addWidget(self.list_page)
         self.stack.addWidget(self.add_page)
+        self.stack.addWidget(self.view_page)
+
 
         main_layout.addWidget(self.stack)
         self.setLayout(main_layout)
@@ -160,3 +164,90 @@ class DiaryTab(QWidget):
         entry_id = item.data(256)
         if not entry_id:
             return
+
+        self.current_entry_id = entry_id
+        with closing(get_db_connection()) as conn:
+            with conn:
+
+        
+                cur = conn.cursor()
+
+                cur.execute("""
+                    SELECT title, content, date, time
+                    FROM diary
+                    WHERE id = ?
+                """, (entry_id,))
+
+                row = cur.fetchone()
+        if row:
+            title, content, date, time = row
+            self.view_date_label.setText(f"{date} {time}")
+            self.view_title_input.setText(title if title else "")
+            self.view_content_input.setText(content)
+
+            self.stack.setCurrentWidget(self.view_page)
+
+        
+    def create_view_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+
+        self.view_date_label = QLabel()
+        self.view_date_label.setStyleSheet("font-weight: bold;")
+
+        self.view_title_input = QLineEdit()
+        self.view_content_input = QTextEdit()
+
+        btn_layout = QHBoxLayout()
+
+        self.edit_btn = QPushButton("Save Changes")
+        self.edit_btn.clicked.connect(self.update_entry)
+
+        self.delete_btn = QPushButton("Delete Entry")
+        self.delete_btn.clicked.connect(self.delete_entry)
+
+        self.back_btn = QPushButton("Back")
+        self.back_btn.clicked.connect(self.show_list_page)
+
+        btn_layout.addWidget(self.edit_btn)
+        btn_layout.addWidget(self.delete_btn)
+        btn_layout.addWidget(self.back_btn)
+
+        layout.addWidget(self.view_date_label)
+        layout.addWidget(self.view_title_input)
+        layout.addWidget(self.view_content_input)
+        layout.addLayout(btn_layout)
+
+        page.setLayout(layout)
+        return page
+    def update_entry(self):
+        title = self.view_title_input.text().strip()
+        content = self.view_content_input.toPlainText().strip()
+
+        if not content:
+            return
+
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    UPDATE diary
+                    SET title = ?, content = ?
+                    WHERE id = ?
+                """, (title, content, self.current_entry_id))
+
+
+
+        self.show_list_page()
+    def delete_entry(self):
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    DELETE FROM diary
+                    WHERE id = ?
+                """, (self.current_entry_id,))
+
+        self.show_list_page()
