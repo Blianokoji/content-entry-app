@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QListWidget, QListWidgetItem,
     QStackedWidget, QTextEdit, QLabel
 )
+from animations import SmoothStackedWidget
 from datetime import datetime
 from contextlib import closing
 from database import get_db_connection
@@ -30,6 +31,7 @@ class ProjectsTab(QWidget):
         self.new_project_input = QLineEdit()
         self.new_project_input.setPlaceholderText("New project name")
         self.new_project_btn = QPushButton("New Project")
+        self.new_project_btn.setObjectName("PrimaryButton")
         self.new_project_btn.clicked.connect(self.create_project)
 
         top_bar.addWidget(self.search_input)
@@ -38,7 +40,8 @@ class ProjectsTab(QWidget):
         main_layout.addLayout(top_bar)
 
         # Stack
-        self.stack = QStackedWidget()
+        # Stack
+        self.stack = SmoothStackedWidget()
 
         self.projects_page = self.create_projects_page()
         self.project_view_page = self.create_project_view_page()
@@ -111,12 +114,13 @@ class ProjectsTab(QWidget):
         layout = QVBoxLayout()
 
         self.project_title = QLabel()
-        self.project_title.setStyleSheet("font-weight: bold; font-size: 14px;")
+        self.project_title.setObjectName("PageTitle")
 
         self.entries_list = QListWidget()
         self.entries_list.itemClicked.connect(self.open_project_entry)
 
         self.add_entry_btn = QPushButton("Add Entry")
+        self.add_entry_btn.setObjectName("PrimaryButton")
         self.add_entry_btn.clicked.connect(self.add_project_entry)
 
         self.back_btn = QPushButton("Back")
@@ -166,6 +170,7 @@ class ProjectsTab(QWidget):
         self.new_entry_content.setPlaceholderText("Entry content")
 
         save_btn = QPushButton("Save Entry")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.save_project_entry)
 
         cancel_btn = QPushButton("Cancel")
@@ -210,7 +215,7 @@ class ProjectsTab(QWidget):
         layout = QVBoxLayout()
 
         self.entry_timestamp_label = QLabel()
-        self.entry_timestamp_label.setStyleSheet("font-weight: bold;")
+        self.entry_timestamp_label.setObjectName("SectionHeader")
 
         self.entry_title_input = QLineEdit()
         self.entry_content_input = QTextEdit()
@@ -218,9 +223,11 @@ class ProjectsTab(QWidget):
         btn_layout = QHBoxLayout()
 
         save_btn = QPushButton("Save Changes")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.update_project_entry)
 
         delete_btn = QPushButton("Delete Entry")
+        delete_btn.setObjectName("DeleteButton")
         delete_btn.clicked.connect(self.delete_project_entry)
 
         back_btn = QPushButton("Back")

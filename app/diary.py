@@ -1,5 +1,6 @@
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QTextEdit, QPushButton, QMessageBox, QLabel, QLineEdit, QHBoxLayout, QListWidget, QListWidgetItem,
-    QStackedWidget)
+    QStackedWidget, QFrame)
+from animations import SmoothStackedWidget
 from datetime import datetime
 from database import get_db_connection
 from contextlib import closing
@@ -31,6 +32,7 @@ class DiaryTab(QWidget):
         self.search_input.textChanged.connect(self.search_entries)
 
         self.add_entry_btn = QPushButton("Add Entry")
+        self.add_entry_btn.setObjectName("PrimaryButton")
         self.add_entry_btn.clicked.connect(self.show_add_page)
 
         self.view_entries_btn = QPushButton("View Entries")
@@ -44,7 +46,7 @@ class DiaryTab(QWidget):
         main_layout.addLayout(top_bar)
 
         # Stacked pages
-        self.stack = QStackedWidget()
+        self.stack = SmoothStackedWidget()
 
         self.list_page = self.create_list_page()
         self.add_page = self.create_add_page()
@@ -94,6 +96,7 @@ class DiaryTab(QWidget):
         self.content_input.setPlaceholderText("Write your diary entry...")
 
         save_btn = QPushButton("Save Entry")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.save_entry)
 
         layout.addWidget(self.title_input)
@@ -212,7 +215,7 @@ class DiaryTab(QWidget):
         layout = QVBoxLayout()
 
         self.view_date_label = QLabel()
-        self.view_date_label.setStyleSheet("font-weight: bold;")
+        self.view_date_label.setObjectName("SectionHeader")
 
         self.view_title_input = QLineEdit()
         self.view_content_input = QTextEdit()
@@ -220,9 +223,11 @@ class DiaryTab(QWidget):
         btn_layout = QHBoxLayout()
 
         self.edit_btn = QPushButton("Save Changes")
+        self.edit_btn.setObjectName("PrimaryButton")
         self.edit_btn.clicked.connect(self.update_entry)
 
         self.delete_btn = QPushButton("Delete Entry")
+        self.delete_btn.setObjectName("DeleteButton")
         self.delete_btn.clicked.connect(self.delete_entry)
 
         self.back_btn = QPushButton("Back")
@@ -277,7 +282,7 @@ class DiaryTab(QWidget):
         layout = QVBoxLayout()
 
         self.nav_label = QLabel("Select Year")
-        self.nav_label.setStyleSheet("font-weight: bold;")
+        self.nav_label.setObjectName("SectionHeader")
 
         self.nav_list = QListWidget()
         self.nav_list.itemClicked.connect(self.handle_nav_click)

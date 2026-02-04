@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem, QStackedWidget,
     QTextEdit, QLineEdit, QLabel, QCheckBox
 )
+from animations import SmoothStackedWidget
 from datetime import datetime
 from contextlib import closing
 import json
@@ -37,7 +38,8 @@ class MiscTab(QWidget):
         main_layout.addLayout(top_bar)
 
         # Stack
-        self.stack = QStackedWidget()
+        # Stack
+        self.stack = SmoothStackedWidget()
 
         self.list_page = self.create_items_page()
         self.add_note_page = self.create_add_note_page()
@@ -103,6 +105,7 @@ class MiscTab(QWidget):
         self.note_temp = QCheckBox("Temporary (auto delete in 1 day)")
 
         save_btn = QPushButton("Save Note")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.save_note)
 
         cancel_btn = QPushButton("Cancel")
@@ -160,6 +163,7 @@ class MiscTab(QWidget):
         self.list_temp = QCheckBox("Temporary (auto delete in 1 day)")
 
         save_btn = QPushButton("Save List")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.save_list)
 
         cancel_btn = QPushButton("Cancel")
@@ -211,9 +215,11 @@ class MiscTab(QWidget):
         self.view_content = QTextEdit()
 
         save_btn = QPushButton("Save Changes")
+        save_btn.setObjectName("PrimaryButton")
         save_btn.clicked.connect(self.update_item)
 
         delete_btn = QPushButton("Delete")
+        delete_btn.setObjectName("DeleteButton")
         delete_btn.clicked.connect(self.delete_item)
 
         back_btn = QPushButton("Back")
