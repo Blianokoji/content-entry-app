@@ -42,3 +42,6 @@
 - I have now implemented the view by date month and year where view entries button will nabvigate to these
 - The mvp for diary has now been completed.
 - I will now move onto project, this should go faster as I now have the diary code to work as frame.
+
+## 22:01
+- Before I moved to projects tavb, I implemented a caching mechanism which allows for fast retrievals if the data was ever to exceed say 300 entries.
