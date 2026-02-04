@@ -28,7 +28,8 @@ class DiaryTab(QWidget):
         self.add_entry_btn.clicked.connect(self.show_add_page)
 
         self.view_entries_btn = QPushButton("View Entries")
-        self.view_entries_btn.clicked.connect(self.show_list_page)
+        # self.view_entries_btn.clicked.connect(self.show_list_page)
+        self.view_entries_btn.clicked.connect(self.show_nav_page)
 
         top_bar.addWidget(self.search_input)
         top_bar.addWidget(self.add_entry_btn)
@@ -47,6 +48,13 @@ class DiaryTab(QWidget):
         self.stack.addWidget(self.list_page)
         self.stack.addWidget(self.add_page)
         self.stack.addWidget(self.view_page)
+
+        self.nav_page = self.create_nav_page()
+
+        self.stack.addWidget(self.list_page)
+        self.stack.addWidget(self.add_page)
+        self.stack.addWidget(self.view_page)
+        self.stack.addWidget(self.nav_page)
 
 
         main_layout.addWidget(self.stack)
@@ -157,6 +165,10 @@ class DiaryTab(QWidget):
         self.stack.setCurrentWidget(self.list_page)
         self.load_latest_entries()
 
+    def show_nav_page(self):
+        self.stack.setCurrentWidget(self.nav_page)
+        self.load_years()
+
     def search_entries(self, text):
         self.load_latest_entries(keyword=text)
 
@@ -220,6 +232,7 @@ class DiaryTab(QWidget):
 
         page.setLayout(layout)
         return page
+    
     def update_entry(self):
         title = self.view_title_input.text().strip()
         content = self.view_content_input.toPlainText().strip()
@@ -240,6 +253,7 @@ class DiaryTab(QWidget):
 
 
         self.show_list_page()
+
     def delete_entry(self):
         with closing(get_db_connection()) as conn:
             with conn:
@@ -251,3 +265,123 @@ class DiaryTab(QWidget):
                 """, (self.current_entry_id,))
 
         self.show_list_page()
+
+    def create_nav_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+
+        self.nav_label = QLabel("Select Year")
+        self.nav_label.setStyleSheet("font-weight: bold;")
+
+        self.nav_list = QListWidget()
+        self.nav_list.itemClicked.connect(self.handle_nav_click)
+
+        self.nav_back_btn = QPushButton("Back")
+        self.nav_back_btn.clicked.connect(self.show_list_page)
+
+        layout.addWidget(self.nav_label)
+        layout.addWidget(self.nav_list)
+        layout.addWidget(self.nav_back_btn)
+
+        page.setLayout(layout)
+
+        self.nav_level = "year"
+        self.selected_year = None
+        self.selected_month = None
+
+        return page
+
+    def load_years(self):
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    SELECT DISTINCT SUBSTR(date, 1, 4)
+                    FROM diary
+                    ORDER BY 1 DESC
+                """)
+                rows = cur.fetchall()
+
+        self.nav_list.clear()
+        self.nav_label.setText("Select Year")
+        self.nav_level = "year"
+
+        for (year,) in rows:
+            self.nav_list.addItem(year)
+
+    def load_months(self, year):
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    SELECT DISTINCT SUBSTR(date, 6, 2)
+                    FROM diary
+                    WHERE SUBSTR(date, 1, 4) = ?
+                    ORDER BY 1 DESC
+                """, (year,))
+                rows = cur.fetchall()
+
+        self.nav_list.clear()
+        self.nav_label.setText(f"{year} – Select Month")
+        self.nav_level = "month"
+        self.selected_year = year
+
+        for (month,) in rows:
+            self.nav_list.addItem(month)
+
+    def load_dates(self, month):
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    SELECT DISTINCT date
+                    FROM diary
+                    WHERE SUBSTR(date, 1, 4) = ?
+                    AND SUBSTR(date, 6, 2) = ?
+                    ORDER BY date DESC
+                """, (self.selected_year, month))
+                rows = cur.fetchall()
+        self.nav_list.clear()
+        self.nav_label.setText(f"{self.selected_year}-{month} – Select Date")
+        self.nav_level = "date"
+        self.selected_month = month
+
+        for (date,) in rows:
+            self.nav_list.addItem(date)
+    def load_entries_for_date(self, date):
+        with closing(get_db_connection()) as conn:
+            with conn:
+                cur = conn.cursor()
+
+                cur.execute("""
+                    SELECT id, title, time
+                    FROM diary
+                    WHERE date = ?
+                    ORDER BY time DESC
+                """, (date,))
+                rows = cur.fetchall()
+        self.entries_list.clear()
+
+        for entry_id, title, time in rows:
+            item = QListWidgetItem(f"{time} | {title if title else '(No Title)'}")
+            item.setData(256, entry_id)
+            self.entries_list.addItem(item)
+
+        self.stack.setCurrentWidget(self.list_page)
+
+    def handle_nav_click(self, item):
+        value = item.text()
+
+        if self.nav_level == "year":
+            self.load_months(value)
+
+        elif self.nav_level == "month":
+            self.load_dates(value)
+
+        elif self.nav_level == "date":
+            self.load_entries_for_date(value)
+
+

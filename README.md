@@ -31,7 +31,14 @@
 
 
 ## 00:13
-- I had made the diary entry tab, then i realised that i needed to make the view tab first.
+- I had made the diary entry tab, then I realised that I needed to make the view tab first.
 - The stackedwidget allows me to make a stack view of the entries.
 - The refactored code will now be pushed.
 - Next is the capability to click and view entry and to be able to edit and delete entry also
+
+# 4th Feb 2026
+
+## 21:37
+- I have now implemented the view by date month and year where view entries button will nabvigate to these
+- The mvp for diary has now been completed.
+- I will now move onto project, this should go faster as I now have the diary code to work as frame.
