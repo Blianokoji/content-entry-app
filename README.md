@@ -45,3 +45,8 @@
 
 ## 22:01
 - Before I moved to projects tavb, I implemented a caching mechanism which allows for fast retrievals if the data was ever to exceed say 300 entries.
+
+## 22:38
+- The mvp for projects has been implemented
+- This gave me a valuable insight into how there are different ways of using context to open and close connections.
+- It gave me an idea on how opening a connection every time for a request can be for worse or better than connection pooling.
