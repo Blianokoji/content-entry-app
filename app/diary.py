@@ -13,6 +13,12 @@ class DiaryTab(QWidget):
         super().__init__()
         self.setup_ui()
         self.load_latest_entries()
+        self.cache = {
+            "years": None,
+            "months": {},
+            "dates": {},
+            "entries_by_date": {}
+        }
         self.current_entry_id = None
     def setup_ui(self):
         main_layout = QVBoxLayout()
@@ -156,6 +162,7 @@ class DiaryTab(QWidget):
         QMessageBox.information(self, "Success", "Diary entry saved successfully!")
         self.title_input.clear()
         self.content_input.clear()
+        self.invalidate_cache()
         self.show_list_page()
 
     def show_add_page(self):
@@ -250,8 +257,7 @@ class DiaryTab(QWidget):
                     WHERE id = ?
                 """, (title, content, self.current_entry_id))
 
-
-
+        self.invalidate_cache()
         self.show_list_page()
 
     def delete_entry(self):
@@ -263,7 +269,7 @@ class DiaryTab(QWidget):
                     DELETE FROM diary
                     WHERE id = ?
                 """, (self.current_entry_id,))
-
+        self.invalidate_cache()
         self.show_list_page()
 
     def create_nav_page(self):
@@ -292,6 +298,11 @@ class DiaryTab(QWidget):
         return page
 
     def load_years(self):
+        # A simple caching mechanism
+        if self.cache["years"] is not None:
+            self.populate_nav(self.cache["years"], "Select Year", "year")
+            return
+        
         with closing(get_db_connection()) as conn:
             with conn:
                 cur = conn.cursor()
@@ -311,6 +322,16 @@ class DiaryTab(QWidget):
             self.nav_list.addItem(year)
 
     def load_months(self, year):
+        # A simple caching mechanism
+        if year in self.cache["months"]:
+            self.populate_nav(
+                self.cache["months"][year],
+                f"{year} – Select Month",
+                "month"
+            )
+            self.selected_year = year
+            return
+        
         with closing(get_db_connection()) as conn:
             with conn:
                 cur = conn.cursor()
@@ -332,6 +353,17 @@ class DiaryTab(QWidget):
             self.nav_list.addItem(month)
 
     def load_dates(self, month):
+        # A simple caching mechanism
+        key = (self.selected_year, month)
+
+        if key in self.cache["dates"]:
+            self.populate_nav(
+                self.cache["dates"][key],
+                f"{self.selected_year}-{month} – Select Date",
+                "date"
+            )
+            self.selected_month = month
+            return
         with closing(get_db_connection()) as conn:
             with conn:
                 cur = conn.cursor()
@@ -352,6 +384,10 @@ class DiaryTab(QWidget):
         for (date,) in rows:
             self.nav_list.addItem(date)
     def load_entries_for_date(self, date):
+        # A simple caching mechanism
+        if date in self.cache["entries_by_date"]:
+            self.populate_entries(self.cache["entries_by_date"][date])
+            return
         with closing(get_db_connection()) as conn:
             with conn:
                 cur = conn.cursor()
@@ -384,4 +420,26 @@ class DiaryTab(QWidget):
         elif self.nav_level == "date":
             self.load_entries_for_date(value)
 
+# this one is for funsies, a cache invalidation method as i am implementing a caching system
+    def invalidate_cache(self):
+        self.cache = {
+            "years": None,
+            "months": {},
+            "dates": {},
+            "entries_by_date": {}
+        }
+# these are two helper methods to populate the nav and entries list widgets
+    def populate_nav(self, items, label, level):
+        self.nav_list.clear()
+        self.nav_label.setText(label)
+        self.nav_level = level
+        for item in items:
+            self.nav_list.addItem(item)
 
+    def populate_entries(self, rows):
+        self.entries_list.clear()
+        for entry_id, title, time in rows:
+            item = QListWidgetItem(f"{time} | {title if title else '(No Title)'}")
+            item.setData(256, entry_id)
+            self.entries_list.addItem(item)
+        self.stack.setCurrentWidget(self.list_page)
